@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant | Chatbot Inteligente</title>
+    <!-- Google Fonts: Outfit & Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Elementos decorativos para el fondo dinámico -->
+    <div class="bg-glow glow-1"></div>
+    <div class="bg-glow glow-2"></div>
+
+    <div class="chat-container">
+        <!-- Encabezado del Chat -->
+        <header class="chat-header">
+            <div class="bot-info">
+                <div class="avatar-container">
+                    <div class="bot-avatar">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+                            <path d="M12 12L2.1 12.1"></path>
+                            <path d="M12 12l9.9 0.1"></path>
+                            <path d="M12 12l-6.8-7.2"></path>
+                            <path d="M12 12l7.5-6.5"></path>
+                        </svg>
+                    </div>
+                    <span class="status-indicator" title="En línea"></span>
+                </div>
+                <div class="bot-details">
+                    <h2>Asistente IA</h2>
+                    <span class="bot-status">Gemini 2.5 • En línea</span>
+                </div>
+            </div>
+            <button id="new-chat" class="btn-icon-text" title="Iniciar nueva conversación">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <span>Nuevo Chat</span>
+            </button>
+        </header>
+
+        <!-- Área de mensajes -->
+        <div id="chat-box" class="chat-box">
+            <!-- Mensaje de bienvenida inicial -->
+            <div class="welcome-screen" id="welcome-screen">
+                <div class="welcome-icon">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </div>
+                <h3>¿En qué puedo ayudarte hoy?</h3>
+                <p>Hazme preguntas, pídeme sugerencias o solicítame ayuda escribiendo código.</p>
+            </div>
+        </div>
+
+        <!-- Área de Entrada de Mensajes -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input type="text" id="user-input" placeholder="Escribe un mensaje aquí..." autocomplete="off">
+                <button id="send-btn" title="Enviar mensaje">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+            <div class="input-footer">
+                <span>Presiona <strong>Enter</strong> para enviar</span>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>

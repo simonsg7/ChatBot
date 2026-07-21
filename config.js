@@ -1,0 +1,1 @@
+export const geminiApiKey = "AIzaSyCJRu4Jbvg37a4VykFHpVe75pFOSDenzFc";
