@@ -124,8 +124,33 @@ const showTyping = () => {
     return wrapper;
 };
 
-// Consultar la API de Gemini 2.5 Flash
+// Consultar la API (Backend seguro de Vercel /api/chat o fallback local)
 const getBotReply = async (userMessage) => {
+    // 1. Intentar servidor backend de Vercel (/api/chat)
+    try {
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: userMessage })
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            return data.reply || "No se obtuvo respuesta.";
+        }
+
+        // Si Vercel devuelve un error específico (ej. falta la variable GEMINI_API_KEY)
+        if (response.status !== 404) {
+            const errorData = await response.json().catch(() => ({}));
+            if (errorData?.error) {
+                return `⚠️ ${errorData.error}`;
+            }
+        }
+    } catch (e) {
+        console.log("Servidor /api/chat no disponible, probando conexión directa...");
+    }
+
+    // 2. Fallback para pruebas locales en el navegador
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
 
     try {
@@ -194,4 +219,6 @@ newChatBtn.onclick = () => {
         welcomeScreen.style.display = "flex";
     }
     localStorage.removeItem("chatHistory");
-};
+};
+
+
