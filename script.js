@@ -1,4 +1,12 @@
-import { geminiApiKey } from "./config.js";
+// Intento de obtener la API key local solo si existe config.js (evita errores 404 si no está en GitHub)
+const getLocalApiKey = async () => {
+    try {
+        const config = await import("./config.js");
+        return config.geminiApiKey || "";
+    } catch (e) {
+        return "";
+    }
+};
 
 const chatBox = document.getElementById("chat-box");
 const userInput = document.getElementById("user-input");
@@ -150,8 +158,13 @@ const getBotReply = async (userMessage) => {
         console.log("Servidor /api/chat no disponible, probando conexión directa...");
     }
 
-    // 2. Fallback para pruebas locales en el navegador
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
+    // 2. Fallback para pruebas locales en caso de existir config.js
+    const localKey = await getLocalApiKey();
+    if (!localKey) {
+        return "⚠️ No se encontró la clave de API. Asegúrate de configurar GEMINI_API_KEY en las variables de entorno de Vercel.";
+    }
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${localKey}`;
 
     try {
         const response = await fetch(url, {
@@ -189,18 +202,22 @@ const handleSend = async () => {
     sendBtn.disabled = true;
 
     addMessage(message, "user");
-
     const typingWrapper = showTyping();
 
-    const botReply = await getBotReply(message);
-    typingWrapper.remove();
-
-    addMessage(botReply, "bot");
-
-    // Habilitar entrada nuevamente
-    userInput.disabled = false;
-    sendBtn.disabled = false;
-    userInput.focus();
+    try {
+        const botReply = await getBotReply(message);
+        typingWrapper.remove();
+        addMessage(botReply, "bot");
+    } catch (err) {
+        console.error("Error al procesar respuesta:", err);
+        typingWrapper.remove();
+        addMessage("⚠️ Ocurrió un error al enviar tu mensaje.", "bot");
+    } finally {
+        // Habilitar entrada nuevamente garantizado
+        userInput.disabled = false;
+        sendBtn.disabled = false;
+        userInput.focus();
+    }
 };
 
 // Eventos

@@ -11,7 +11,17 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: 'Método no permitido. Usa POST.' });
     }
 
-    const { message } = req.body || {};
+    // Parsear el cuerpo de la solicitud en caso de ser un string
+    let body = req.body;
+    if (typeof body === 'string') {
+        try {
+            body = JSON.parse(body);
+        } catch (e) {
+            console.error('Error al parsear body:', e);
+        }
+    }
+
+    const message = body?.message;
     if (!message) {
         return res.status(400).json({ error: 'El mensaje es requerido.' });
     }
@@ -19,7 +29,9 @@ export default async function handler(req, res) {
     // Obtener la API key desde la variable de entorno de Vercel
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-        return res.status(500).json({ error: 'La variable GEMINI_API_KEY no está configurada en Vercel.' });
+        return res.status(500).json({ 
+            error: 'La variable GEMINI_API_KEY no está configurada en Vercel. Asegúrate de hacer un "Redeploy" en Vercel después de agregar la variable.' 
+        });
     }
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
@@ -40,10 +52,11 @@ export default async function handler(req, res) {
             return res.status(response.status).json({ error: data?.error?.message || 'Error en Gemini API' });
         }
 
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No se obtuvo respuesta.';
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'No se obtuvo respuesta de Gemini.';
         return res.status(200).json({ reply });
     } catch (error) {
         console.error('Error interno:', error);
-        return res.status(500).json({ error: 'Error interno del servidor.' });
+        return res.status(500).json({ error: 'Error interno del servidor en Vercel.' });
     }
 }
+
