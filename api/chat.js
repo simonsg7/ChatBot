@@ -21,9 +21,16 @@ export default async function handler(req, res) {
         }
     }
 
-    const message = body?.message;
-    if (!message) {
-        return res.status(400).json({ error: 'El mensaje es requerido.' });
+    const { message, contents } = body || {};
+
+    // Construir la estructura de mensajes para la API de Gemini (multi-turno)
+    let payloadContents = [];
+    if (Array.isArray(contents) && contents.length > 0) {
+        payloadContents = contents;
+    } else if (message) {
+        payloadContents = [{ role: 'user', parts: [{ text: message }] }];
+    } else {
+        return res.status(400).json({ error: 'El mensaje o el historial de conversación es requerido.' });
     }
 
     // Obtener la API key desde la variable de entorno de Vercel
@@ -36,13 +43,21 @@ export default async function handler(req, res) {
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
+    // System Instruction para darle personalidad profesional
+    const payload = {
+        contents: payloadContents,
+        systemInstruction: {
+            parts: [{ 
+                text: "Eres un asistente de Inteligencia Artificial profesional, muy atento, claro y amigable. Responde siempre de forma coherente con el contexto de la conversación previa y utiliza un excelente formato Markdown para el código y el texto." 
+            }]
+        }
+    };
+
     try {
         const response = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{ parts: [{ text: message }] }]
-            })
+            body: JSON.stringify(payload)
         });
 
         const data = await response.json();
@@ -59,4 +74,5 @@ export default async function handler(req, res) {
         return res.status(500).json({ error: 'Error interno del servidor en Vercel.' });
     }
 }
+
 

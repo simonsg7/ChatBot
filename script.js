@@ -14,6 +14,9 @@ const sendBtn = document.getElementById("send-btn");
 const newChatBtn = document.getElementById("new-chat");
 const welcomeScreen = document.getElementById("welcome-screen");
 
+// Estado de la conversación en memoria (arreglo de turnos con role 'user' y 'model')
+let conversationState = [];
+
 // Ocultar pantalla de bienvenida si hay mensajes
 const checkWelcomeScreen = () => {
     if (welcomeScreen && chatBox.querySelectorAll(".message-wrapper").length > 0) {
@@ -23,22 +26,34 @@ const checkWelcomeScreen = () => {
     }
 };
 
-// Cargar historial de chat guardado
+// Cargar historial de chat y estado guardado
 window.onload = () => {
     const savedChat = localStorage.getItem("chatHistory");
+    const savedState = localStorage.getItem("chatState");
+
     if (savedChat && savedChat.trim() !== "") {
         chatBox.innerHTML = savedChat;
         checkWelcomeScreen();
         chatBox.scrollTop = chatBox.scrollHeight;
     }
+
+    if (savedState) {
+        try {
+            conversationState = JSON.parse(savedState);
+        } catch (e) {
+            console.error("Error al cargar estado de la conversación:", e);
+            conversationState = [];
+        }
+    }
 };
 
-// Guardar historial excluyendo el indicador de escritura
+// Guardar historial en localStorage
 const saveChatHistory = () => {
     const clone = chatBox.cloneNode(true);
     const typingIndicator = clone.querySelector(".typing-wrapper");
     if (typingIndicator) typingIndicator.remove();
     localStorage.setItem("chatHistory", clone.innerHTML);
+    localStorage.setItem("chatState", JSON.stringify(conversationState));
 };
 
 // Parser liviano para formatear respuestas en Markdown (negritas, código, listas)
@@ -132,14 +147,14 @@ const showTyping = () => {
     return wrapper;
 };
 
-// Consultar la API (Backend seguro de Vercel /api/chat o fallback local)
-const getBotReply = async (userMessage) => {
-    // 1. Intentar servidor backend de Vercel (/api/chat)
+// Consultar la API enviando el historial completo para mantener memoria de la charla
+const getBotReply = async (history) => {
+    // 1. Intentar servidor backend de Vercel (/api/chat) enviando todo el historial 'contents'
     try {
         const response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: userMessage })
+            body: JSON.stringify({ contents: history })
         });
 
         if (response.ok) {
@@ -147,7 +162,7 @@ const getBotReply = async (userMessage) => {
             return data.reply || "No se obtuvo respuesta.";
         }
 
-        // Si Vercel devuelve un error específico (ej. falta la variable GEMINI_API_KEY)
+        // Si Vercel devuelve un error específico
         if (response.status !== 404) {
             const errorData = await response.json().catch(() => ({}));
             if (errorData?.error) {
@@ -171,7 +186,10 @@ const getBotReply = async (userMessage) => {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                contents: [{ parts: [{ text: userMessage }] }]
+                contents: history,
+                systemInstruction: {
+                    parts: [{ text: "Eres un asistente de Inteligencia Artificial profesional, muy atento y amigable." }]
+                }
             })
         });
 
@@ -191,7 +209,7 @@ const getBotReply = async (userMessage) => {
     }
 };
 
-// Enviar mensaje
+// Enviar mensaje acumulando el contexto
 const handleSend = async () => {
     const message = userInput.value.trim();
     if (message === "") return;
@@ -201,13 +219,32 @@ const handleSend = async () => {
     userInput.disabled = true;
     sendBtn.disabled = true;
 
+    // 1. Agregar mensaje del usuario a la vista
     addMessage(message, "user");
+
+    // 2. Agregar turno del usuario al estado de memoria
+    conversationState.push({
+        role: "user",
+        parts: [{ text: message }]
+    });
+
     const typingWrapper = showTyping();
 
     try {
-        const botReply = await getBotReply(message);
+        // 3. Consultar la API pasando TODO el historial acumulado
+        const botReply = await getBotReply(conversationState);
         typingWrapper.remove();
+        
+        // 4. Agregar respuesta del bot a la vista
         addMessage(botReply, "bot");
+
+        // 5. Agregar turno de la IA al estado de memoria
+        conversationState.push({
+            role: "model",
+            parts: [{ text: botReply }]
+        });
+
+        saveChatHistory();
     } catch (err) {
         console.error("Error al procesar respuesta:", err);
         typingWrapper.remove();
@@ -231,11 +268,14 @@ userInput.addEventListener("keypress", (e) => {
 
 newChatBtn.onclick = () => {
     chatBox.innerHTML = "";
+    conversationState = [];
     if (welcomeScreen) {
         chatBox.appendChild(welcomeScreen);
         welcomeScreen.style.display = "flex";
     }
     localStorage.removeItem("chatHistory");
+    localStorage.removeItem("chatState");
 };
+
 
 
